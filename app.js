@@ -66,6 +66,7 @@ videoFile.addEventListener("change", () => {
 function formatTime(seconds) {
   const minutes = Math.floor(seconds / 60);
   const secs = Math.floor(seconds % 60);
+
   return String(minutes).padStart(2, "0") + ":" +
     String(secs).padStart(2, "0");
 }
@@ -76,6 +77,7 @@ function createCuts() {
 
   for (let i = 0; i < 10; i++) {
     const button = document.createElement("button");
+
     button.type = "button";
     button.textContent =
       "CORTE " + (i + 1) + " • " +
@@ -111,7 +113,7 @@ async function loadEngine() {
 
   if (!window.FFmpegWASM?.FFmpeg) {
     throw new Error(
-      "Biblioteca FFmpeg não encontrada. Confira a conexão e o carregamento do site."
+      "Biblioteca FFmpeg não encontrada. Confira o carregamento no index.html."
     );
   }
 
@@ -132,33 +134,59 @@ async function loadEngine() {
     statusText.textContent = "Processando: " + percent + "%";
   });
 
-  const base =
-    "https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd/";
+  const coreBase =
+    "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd";
 
-  const coreResponse = await fetch(base + "ffmpeg-core.js");
+  const ffmpegBase =
+    "https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/umd";
+
+  statusText.textContent = "Baixando arquivos do motor...";
+
+  const [coreResponse, wasmResponse, workerResponse] =
+    await Promise.all([
+      fetch(coreBase + "/ffmpeg-core.js"),
+      fetch(coreBase + "/ffmpeg-core.wasm"),
+      fetch(ffmpegBase + "/814.ffmpeg.js")
+    ]);
+
   if (!coreResponse.ok) {
-    throw new Error("Falha ao baixar ffmpeg-core.js.");
+    throw new Error("Não foi possível baixar ffmpeg-core.js.");
   }
 
-  const wasmResponse = await fetch(base + "ffmpeg-core.wasm");
   if (!wasmResponse.ok) {
-    throw new Error("Falha ao baixar ffmpeg-core.wasm.");
+    throw new Error("Não foi possível baixar ffmpeg-core.wasm.");
   }
 
-  const workerResponse = await fetch(base + "ffmpeg-core.worker.js");
   if (!workerResponse.ok) {
-    throw new Error("Falha ao baixar ffmpeg-core.worker.js.");
+    throw new Error("Não foi possível baixar o Worker 814.ffmpeg.js.");
   }
 
-  const coreURL = URL.createObjectURL(await coreResponse.blob());
-  const wasmURL = URL.createObjectURL(await wasmResponse.blob());
-  const workerURL = URL.createObjectURL(await workerResponse.blob());
+  const coreBlob = await coreResponse.blob();
+  const wasmBlob = await wasmResponse.blob();
+  const workerBlob = await workerResponse.blob();
 
-  await ffmpeg.load({
-    coreURL,
-    wasmURL,
-    classWorkerURL: workerURL
-  });
+  const coreURL = URL.createObjectURL(
+    new Blob([coreBlob], { type: "text/javascript" })
+  );
+
+  const wasmURL = URL.createObjectURL(wasmBlob);
+
+  const classWorkerURL = URL.createObjectURL(
+    new Blob([workerBlob], { type: "text/javascript" })
+  );
+
+  try {
+    await ffmpeg.load({
+      coreURL,
+      wasmURL,
+      classWorkerURL
+    });
+
+    statusText.textContent = "Motor de edição carregado!";
+  } catch (error) {
+    ffmpeg = null;
+    throw error;
+  }
 }
 
 generate.addEventListener("click", async () => {
@@ -169,8 +197,6 @@ generate.addEventListener("click", async () => {
   progressBox.hidden = false;
   barFill.style.width = "0%";
   downloadArea.innerHTML = "";
-
-  let downloadURL = null;
 
   try {
     await loadEngine();
@@ -219,7 +245,7 @@ generate.addEventListener("click", async () => {
       type: "video/mp4"
     });
 
-    downloadURL = URL.createObjectURL(blob);
+    const downloadURL = URL.createObjectURL(blob);
 
     const link = document.createElement("a");
     link.href = downloadURL;
