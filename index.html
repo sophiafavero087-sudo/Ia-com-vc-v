@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10111b">
+<title>CORTE AI V4</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="wrap">
+<header><div class="brand">CORTE<span>AI</span></div><span class="version">V4 • MOTOR DE EDIÇÃO</span></header>
+<section class="hero">
+<p class="eyebrow">SEU ESTÚDIO DE CORTES NO CELULAR</p>
+<h1>Transforme seu vídeo em <em>cortes verticais.</em></h1>
+<p>Selecione um vídeo original, escolha um dos 10 trechos e gere um MP4 9:16 diretamente no Chrome.</p>
+</section>
+<section class="card">
+<h2>1. Escolha seu vídeo</h2>
+<p class="muted">Use um arquivo que você tenha direito de editar. Recomendado: MP4, até 10 minutos.</p>
+<label class="picker" for="videoFile"><b>＋ Selecionar vídeo da galeria</b><span>O processamento acontece neste aparelho.</span></label>
+<input id="videoFile" type="file" accept="video/*" hidden>
+<p id="fileInfo" class="muted">Nenhum vídeo selecionado.</p>
+<video id="preview" controls playsinline hidden></video>
+</section>
+<section class="card">
+<h2>2. Escolha o trecho</h2>
+<p class="muted">A versão inicial divide o vídeo em 10 partes iguais. Ainda não escolhe automaticamente os melhores momentos.</p>
+<div id="cuts" class="cuts"><p class="muted">Selecione um vídeo para calcular os 10 trechos.</p></div>
+</section>
+<section class="card">
+<h2>3. Gerar MP4 vertical</h2>
+<div class="specs"><span>9:16</span><span>MP4 / H.264</span><span>Processamento local</span></div>
+<div class="notice"><b>Importante:</b> o enquadramento vertical central pode cortar as laterais de vídeos horizontais. O primeiro processamento pode demorar e consumir bastante memória.</div>
+<button id="generate" class="primary" disabled>Carregar motor de edição</button>
+<div class="progress" id="progressBox" hidden><div class="bar"><div id="barFill"></div></div><p id="status">Preparando...</p></div>
+<div id="downloadArea"></div>
+</section>
+<section class="card">
+<h2>O que esta versão já faz</h2>
+<ul><li>Seleciona vídeo da galeria do Android.</li><li>Calcula 10 trechos de duração igual.</li><li>Converte o trecho escolhido para MP4 vertical 1080 × 1920.</li><li>Permite baixar o MP4 para depois compartilhar com o CapCut.</li></ul>
+<p class="muted small">Ainda não faz análise de IA, transcrição, legendas sincronizadas, gancho automático de 5 segundos nem integração direta com projeto do CapCut. Essas funções serão desenvolvidas separadamente.</p>
+</section>
+<footer>CORTE AI • V4 • Use uma conexão estável para carregar o motor FFmpeg pela primeira vez.</footer>
+</main>
+<script src="https://unpkg.com/@ffmpeg/ffmpeg@0.12.10/dist/umd/ffmpeg.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

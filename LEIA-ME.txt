@@ -1,0 +1,23 @@
+CORTE AI V4 — PRIMEIRO MOTOR LOCAL DE CORTE
+
+PUBLICAR NO GITHUB PAGES
+1. Extraia o ZIP.
+2. No repositório corte-ai, envie index.html, style.css e app.js para a raiz (substitua os antigos).
+3. Clique em Commit changes.
+4. Em Settings > Pages, escolha Deploy from a branch, branch main e pasta /(root), e salve.
+5. Aguarde a publicação e abra o endereço HTTPS informado pelo GitHub.
+
+COMO TESTAR
+1. Abra o site no Chrome Android com internet.
+2. Selecione um vídeo próprio de até 10 minutos e pelo menos 10 segundos.
+3. Escolha um dos 10 trechos.
+4. Toque em Gerar corte selecionado. Na primeira vez, o motor FFmpeg será baixado (pode levar um tempo).
+5. Baixe o MP4 gerado.
+
+LIMITAÇÕES
+- Usa FFmpeg WebAssembly carregado de CDN; precisa de internet na primeira carga e de conexão para carregar a biblioteca.
+- Processamento local pode falhar com arquivos grandes ou aparelhos sob pressão de memória. Faça testes com vídeos curtos primeiro.
+- Divide em 10 partes iguais; não seleciona melhores momentos por IA.
+- Não gera transcrição/legendas nem hook inteligente nesta versão.
+- Para vídeo vertical, faz crop central 9:16; partes laterais de vídeo horizontal podem ser cortadas.
+- Use arquivos que você tenha direito de editar. Links/players do YouTube e Instagram não são convertidos em arquivos editáveis.
