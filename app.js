@@ -21,7 +21,7 @@ chooseVideo.addEventListener("click", () => {
 });
 
 videoFile.addEventListener("change", () => {
-  const file = videoFile.files && videoFile.files[0];
+  const file = videoFile.files?.[0];
   if (!file) return;
 
   if (!file.type.startsWith("video/")) {
@@ -30,11 +30,9 @@ videoFile.addEventListener("change", () => {
   }
 
   selectedFile = file;
-  const url = URL.createObjectURL(file);
-
-  preview.src = url;
+  preview.src = URL.createObjectURL(file);
   preview.hidden = false;
-  fileInfo.textContent = "Vídeo selecionado: " + file.name;
+  fileInfo.textContent = "Vídeo: " + file.name;
 
   generate.disabled = true;
   downloadArea.innerHTML = "";
@@ -50,7 +48,7 @@ videoFile.addEventListener("change", () => {
     }
 
     if (videoDuration > 600) {
-      cuts.innerHTML = "<p>Este vídeo ultrapassa o limite de 10 minutos.</p>";
+      cuts.innerHTML = "<p>O vídeo ultrapassa o limite de 10 minutos.</p>";
       selectedFile = null;
       return;
     }
@@ -100,45 +98,66 @@ function updateCutButtons() {
     button.style.border = index === selectedCut
       ? "2px solid #e53950"
       : "1px solid #777";
-    button.style.fontWeight = index === selectedCut ? "bold" : "normal";
+
+    button.style.fontWeight =
+      index === selectedCut ? "bold" : "normal";
   });
 }
 
 async function loadEngine() {
   if (ffmpeg) return;
 
-  if (!window.FFmpegWASM || !window.FFmpegWASM.FFmpeg) {
-    throw new Error("O motor FFmpeg não foi carregado. Verifique sua conexão.");
+  statusText.textContent = "Carregando motor de edição...";
+
+  if (!window.FFmpegWASM?.FFmpeg) {
+    throw new Error(
+      "Biblioteca FFmpeg não encontrada. Confira a conexão e o carregamento do site."
+    );
   }
 
-  statusText.textContent = "Carregando motor de edição...";
   const { FFmpeg } = window.FFmpegWASM;
   ffmpeg = new FFmpeg();
 
-  ffmpeg.on("progress", ({ progress }) => {
-    const percent = Math.max(0, Math.min(100, Math.round(progress * 100)));
-    barFill.style.width = percent + "%";
-    statusText.textContent = "Processando vídeo: " + percent + "%";
+  ffmpeg.on("log", ({ message }) => {
+    console.log("FFmpeg:", message);
   });
 
-  const coreBase =
+  ffmpeg.on("progress", ({ progress }) => {
+    const percent = Math.max(
+      0,
+      Math.min(100, Math.round(progress * 100))
+    );
+
+    barFill.style.width = percent + "%";
+    statusText.textContent = "Processando: " + percent + "%";
+  });
+
+  const base =
     "https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd/";
 
-  const coreResponse = await fetch(coreBase + "ffmpeg-core.js");
-  if (!coreResponse.ok) throw new Error("Não foi possível baixar o motor FFmpeg.");
+  const coreResponse = await fetch(base + "ffmpeg-core.js");
+  if (!coreResponse.ok) {
+    throw new Error("Falha ao baixar ffmpeg-core.js.");
+  }
 
-  const coreBlob = await coreResponse.blob();
-  const coreURL = URL.createObjectURL(coreBlob);
+  const wasmResponse = await fetch(base + "ffmpeg-core.wasm");
+  if (!wasmResponse.ok) {
+    throw new Error("Falha ao baixar ffmpeg-core.wasm.");
+  }
 
-  const wasmResponse = await fetch(coreBase + "ffmpeg-core.wasm");
-  if (!wasmResponse.ok) throw new Error("Não foi possível carregar o arquivo WASM.");
+  const workerResponse = await fetch(base + "ffmpeg-core.worker.js");
+  if (!workerResponse.ok) {
+    throw new Error("Falha ao baixar ffmpeg-core.worker.js.");
+  }
 
-  const wasmBlob = await wasmResponse.blob();
-  const wasmURL = URL.createObjectURL(wasmBlob);
+  const coreURL = URL.createObjectURL(await coreResponse.blob());
+  const wasmURL = URL.createObjectURL(await wasmResponse.blob());
+  const workerURL = URL.createObjectURL(await workerResponse.blob());
 
   await ffmpeg.load({
     coreURL,
-    wasmURL
+    wasmURL,
+    classWorkerURL: workerURL
   });
 }
 
@@ -151,12 +170,14 @@ generate.addEventListener("click", async () => {
   barFill.style.width = "0%";
   downloadArea.innerHTML = "";
 
+  let downloadURL = null;
+
   try {
     await loadEngine();
 
     statusText.textContent = "Preparando vídeo...";
 
-    const inputName = "video_original";
+    const inputName = "video_original.mp4";
     const outputName = "corte_vertical.mp4";
 
     await ffmpeg.writeFile(
@@ -185,26 +206,43 @@ generate.addEventListener("click", async () => {
     ]);
 
     if (result !== 0) {
-      throw new Error("O FFmpeg não conseguiu concluir a conversão.");
+      throw new Error("FFmpeg encerrou com código " + result);
     }
 
     const data = await ffmpeg.readFile(outputName);
-    const blob = new Blob([data], { type: "video/mp4" });
-    const downloadURL = URL.createObjectURL(blob);
+
+    if (!data || data.length === 0) {
+      throw new Error("O arquivo de corte foi gerado vazio.");
+    }
+
+    const blob = new Blob([data], {
+      type: "video/mp4"
+    });
+
+    downloadURL = URL.createObjectURL(blob);
 
     const link = document.createElement("a");
     link.href = downloadURL;
     link.download = "corte-ai-v4.mp4";
     link.textContent = "⬇ BAIXAR MEU CORTE MP4";
     link.className = "primary";
+
     downloadArea.appendChild(link);
 
     barFill.style.width = "100%";
     statusText.textContent = "Corte concluído! Seu vídeo está pronto.";
+
   } catch (error) {
-    console.error(error);
-    statusText.textContent = "Erro: " + error.message;
-    alert("Não foi possível gerar o corte. Confira a mensagem na tela.");
+    console.error("ERRO COMPLETO DO CORTE:", error);
+
+    statusText.textContent =
+      "ERRO: " + (error.message || String(error));
+
+    alert(
+      "ERRO REAL DO CORTE:\n\n" +
+      (error.stack || error.message || String(error))
+    );
+
   } finally {
     processing = false;
     generate.disabled = false;
